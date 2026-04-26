@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>The Ultimate Arthropod Quiz</title>
+    <style>
+        body { font-family: sans-serif; line-height: 1.6; max-width: 800px; margin: 20px auto; padding: 20px; background-color: #f4f7f6; }
+        .quiz-container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .question { font-size: 1.2em; font-weight: bold; margin-bottom: 15px; }
+        .options { list-style-type: none; padding: 0; }
+        .option-btn { display: block; width: 100%; padding: 10px; margin: 5px 0; background: #e2e6ea; border: none; border-radius: 4px; cursor: pointer; text-align: left; }
+        .option-btn:hover { background: #d1d5da; }
+        #feedback { margin-top: 15px; padding: 10px; border-radius: 4px; display: none; }
+        .correct { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .incorrect { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        #next-btn, #restart-btn { margin-top: 15px; padding: 10px 20px; background: #007bff; color: white; border: none; cursor: pointer; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container" id="quiz">
+    <div id="question-area">
+        <h2 id="q-title">Arthropod Quiz</h2>
+        <div class="question" id="q-text">Loading...</div>
+        <div id="options" class="options"></div>
+        <div id="feedback"></div>
+        <button id="next-btn" style="display:none;">Next Question</button>
+    </div>
+    <div id="result-area" style="display:none;">
+        <h2>Quiz Complete!</h2>
+        <p id="score-display"></p>
+        <p id="performance-summary"></p>
+        <button id="restart-btn" onclick="location.reload()">Restart Quiz</button>
+    </div>
+</div>
+
+<script>
+const quizData = [
+    { q: "What is the primary material in an arthropod's exoskeleton?", o: ["Cellulose", "Chitin", "Keratin", "Calcium"], a: 1, exp: "Chitin is the tough polysaccharide forming the exoskeleton." },
+    { q: "What is the term for shedding the exoskeleton?", o: ["Tagmatization", "Metamorphosis", "Ecdysis", "Molting"], a: 2, exp: "Ecdysis is the scientific term for the molting process." },
+    { q: "How many body segments do insects typically have?", o: ["Two", "Three", "Four", "Many"], a: 1, exp: "Insects have Head, Thorax, and Abdomen." },
+    { q: "How many legs do arachnids have?", o: ["6", "8", "10", "12"], a: 1, exp: "Arachnids have 8 legs." },
+    { q: "What are the two body regions of a spider?", o: ["Head/Thorax", "Cephalothorax/Abdomen", "Thorax/Abdomen", "Head/Cephalon"], a: 1, exp: "They have a cephalothorax and abdomen." },
+    { q: "Which structure do many spiders use to breathe?", o: ["Gills", "Trachea", "Book lungs", "Spiracles"], a: 2, exp: "Book lungs are distinct to many arachnids." },
+    { q: "Which arthropod group is mostly aquatic?", o: ["Insects", "Myriapods", "Crustaceans", "Arachnids"], a: 2, exp: "Crustaceans are primarily aquatic." },
+    { q: "How are Centipedes distinguished from Millipedes?", o: ["Legs per segment", "Habitat", "Antennae", "Eyes"], a: 0, exp: "Centipedes have 1 pair of legs per segment; Millipedes have 2." },
+    { q: "What is the function of 'jointed appendages'?", o: ["Venom", "Movement", "Sight", "Digestion"], a: 1, exp: "They provide flexibility for movement." },
+    { q: "Do Arthropods have a backbone?", o: ["Yes", "Only in larval stage", "No", "Only crustaceans"], a: 2, exp: "They are invertebrates." },
+    { q: "Which class includes lobsters and crabs?", o: ["Insecta", "Arachnida", "Crustacea", "Myriapoda"], a: 2, exp: "Lobsters are crustaceans." },
+    { q: "What are spiracles used for in insects?", o: ["Feeding", "Respiration", "Movement", "Defense"], a: 1, exp: "Spiracles are openings for air intake." },
+    { q: "Do insects have an open or closed circulatory system?", o: ["Open", "Closed", "Double", "None"], a: 0, exp: "Arthropods have an open circulatory system." },
+    { q: "What characterizes the 'tagmata'?", o: ["Specialized body regions", "Leg type", "Eye type", "Venom"], a: 0, exp: "Tagmata are fused body segments with specialized functions." },
+    { q: "Which is an example of an Arachnid?", o: ["Bee", "Tick", "Crab", "Centipede"], a: 1, exp: "Ticks are arachnids." },
+    { q: "What is the primary function of antennae?", o: ["Digestion", "Flight", "Sensory perception", "Protection"], a: 2, exp: "They detect touch, chemicals, and vibrations." },
+    { q: "What is complete metamorphosis?", o: ["Egg-Adult", "Egg-Larva-Pupa-Adult", "Egg-Nymph-Adult", "None"], a: 1, exp: "It involves a distinct pupal stage." },
+    { q: "Are all arthropods predatory?", o: ["Yes", "No", "Only spiders", "Only insects"], a: 1, exp: "Many are herbivores, scavengers, or detritivores." },
+    { q: "What is the name for the tail segment of many crustaceans?", o: ["Telson", "Thorax", "Cephalon", "Antenna"], a: 0, exp: "The telson is the posterior end of the abdomen." },
+    { q: "Are arthropods the most diverse animal phylum?", o: ["Yes", "No", "Only in the ocean", "Only in forests"], a: 0, exp: "They are the most diverse and abundant group of animals." }
+];
+
+let currentQ = 0;
+let score = 0;
+
+const qText = document.getElementById('q-text');
+const optionsDiv = document.getElementById('options');
+const feedback = document.getElementById('feedback');
+const nextBtn = document.getElementById('next-btn');
+
+function loadQuestion() {
+    const q = quizData[currentQ];
+    qText.innerText = (currentQ + 1) + ". " + q.q;
+    optionsDiv.innerHTML = '';
+    feedback.style.display = 'none';
+    nextBtn.style.display = 'none';
+    
+    q.o.forEach((opt, index) => {
+        const btn = document.createElement('button');
+        btn.innerText = opt;
+        btn.className = 'option-btn';
+        btn.onclick = () => checkAnswer(index);
+        optionsDiv.appendChild(btn);
+    });
+}
+
+function checkAnswer(index) {
+    const q = quizData[currentQ];
+    const btns = document.querySelectorAll('.option-btn');
+    btns.forEach(b => b.disabled = true);
+    
+    feedback.style.display = 'block';
+    if(index === q.a) {
+        score++;
+        feedback.className = 'correct';
+        feedback.innerText = "Correct ✅ - " + q.exp;
+    } else {
+        feedback.className = 'incorrect';
+        feedback.innerText = "Incorrect ❌ - " + q.exp;
+    }
+    nextBtn.style.display = 'block';
+}
+
+nextBtn.onclick = () => {
+    currentQ++;
+    if(currentQ < quizData.length) loadQuestion();
+    else showResults();
+}
+
+function showResults() {
+    document.getElementById('question-area').style.display = 'none';
+    document.getElementById('result-area').style.display = 'block';
+    document.getElementById('score-display').innerText = `You scored ${score} out of ${quizData.length}!`;
+    
+    let summary = "";
+    if(score >= 18) summary = "Expert! You have a profound understanding of Arthropods.";
+    else if(score >= 12) summary = "Good job! You have a solid foundation, but review some specific classifications.";
+    else summary = "Keep studying! Arthropod diversity is complex, but with practice, you'll master it.";
+    document.getElementById('performance-summary').innerText = summary;
+}
+
+loadQuestion();
+</script>
+</body>
+</html>
